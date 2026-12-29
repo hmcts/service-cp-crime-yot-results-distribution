@@ -23,8 +23,11 @@ import com.github.tomakehurst.wiremock.http.Fault;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterAll;
@@ -450,6 +453,16 @@ class AppConfigurationFlagReaderTest {
         private static final Duration JITTER = Duration.ofMillis(150);
 
         /**
+         * How many reads the deadline is judged over, the quickest of them being the one held to it.
+         *
+         * <p>One read is not evidence on a shared CI runner: the first in a JVM pays for its class
+         * loading, and any of them can lose the processor for longer than {@link #JITTER}. Both only
+         * ever add time, and to one read rather than all of them, whereas a margin the reader adds
+         * to its deadline is in every read and so still in the quickest.
+         */
+        private static final int READS = 3;
+
+        /**
          * An outer deadline the client's own legs are deliberately well inside of.
          *
          * <p>A deployed pod gives one value to both, so which of the two ended a read cannot be
@@ -489,14 +502,18 @@ class AppConfigurationFlagReaderTest {
             final AppConfigurationFlagReader reader =
                     new AppConfigurationFlagReader(properties, unboundedClientFor(properties));
 
-            final Instant asked = Instant.now();
-            final FlagDecision decision = decisionOf(reader);
-            final Duration waited = Duration.between(asked, Instant.now());
+            final List<Duration> waits = new ArrayList<>();
+            for (int read = 0; read < READS; read++) {
+                final Instant asked = Instant.now();
+                final FlagDecision decision = decisionOf(reader);
+                waits.add(Duration.between(asked, Instant.now()));
 
-            assertThat(decision)
-                    .as("a read that did not answer in time is a skipped run with a cause on it")
-                    .isEqualTo(unreadable(UnreadableReason.TIMED_OUT));
-            assertThat(waited)
+                assertThat(decision)
+                        .as("a read that did not answer in time is a skipped run with a cause on it")
+                        .isEqualTo(unreadable(UnreadableReason.TIMED_OUT));
+            }
+
+            assertThat(Collections.min(waits))
                     .as("and it says so within the timeout the deployment configured, which is "
                             + "the deadline itself and not the first term of one")
                     .isLessThan(properties.timeout().plus(JITTER));
