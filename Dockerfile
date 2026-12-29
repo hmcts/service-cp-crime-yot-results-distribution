@@ -4,15 +4,17 @@
 # If pulling this locally we need to authenticate to acr ... az login; az acr login -n crmdvrepo01
 ARG BASE_IMAGE
 # The default is only used for a local build; ADO substitutes the ACR base and CI passes the same
-# noble digest. Kept on the deployed base's Ubuntu release (24.04) so the package names below
-# resolve locally too: 26.04 renames libapt-pkg6.0t64 to libapt-pkg7.0.
+# noble digest. Kept on the deployed base's Ubuntu release (24.04) so a local build takes the same
+# package fixes as the image that ships.
 FROM ${BASE_IMAGE:-eclipse-temurin:25-jre-noble@sha256:398f810215757dc1926390014272579fb0e57c41ef1c8aa4f64ae761613a168b}
 
-# install curl for debugging; take openssl (CVE-2026-84782), apt (CVE-2026-109518) and brotli
-# (CVE-2026-111497) past the base image's until the base image is rebuilt with them
+# install curl for debugging, and take every Ubuntu fix the base image has not been rebuilt with yet.
+# Everything rather than a named list, which had to be extended each time the scan found another:
+# openssl (CVE-2026-84782), apt (CVE-2026-109518), brotli (CVE-2026-111497), glibc
+# (CVE-2026-136270) and shadow (CVE-2026-150246)
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y curl \
-    && apt-get install -y --only-upgrade openssl libssl3t64 apt libapt-pkg6.0t64 libbrotli1 \
     && rm -rf /var/lib/apt/lists/*
 
 # run as non-root ... group and user "app"
