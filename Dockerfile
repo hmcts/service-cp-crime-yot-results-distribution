@@ -4,8 +4,8 @@
 # If pulling this locally we need to authenticate to acr ... az login; az acr login -n crmdvrepo01
 ARG BASE_IMAGE
 # The default is only used for a local build; ADO substitutes the ACR base and CI passes the same
-# noble digest. Kept on the deployed base's Ubuntu release (24.04) so the package names below
-# resolve locally too: 26.04 renames libapt-pkg6.0t64 to libapt-pkg7.0.
+# noble digest. Kept on the deployed base's Ubuntu release (24.04) so a local build takes the same
+# package fixes as the image that ships.
 FROM ${BASE_IMAGE:-eclipse-temurin:25-jre-noble@sha256:398f810215757dc1926390014272579fb0e57c41ef1c8aa4f64ae761613a168b}
 
 # install curl for debugging, and take every Ubuntu fix the base image has not been rebuilt with yet.
