@@ -165,11 +165,11 @@ dependencies {
   }
 
   // --- Gatling performance tests: JMS bridge to Azure Service Bus ---
-  // Gatling has its own compile classpath, which neither the Spring Boot BOM nor the jackson-bom
-  // override above reaches, so every version is explicit here for dependabot to track. Lettuce and
-  // Jackson match what the service itself resolves.
+  // Gatling has its own compile classpath, so versions are explicit here for dependabot to track.
+  // Jackson is the exception: the jackson-bom override above manages it here too, and a version of
+  // its own would split jackson-databind from the jackson-core that override selects.
   gatlingImplementation 'io.lettuce:lettuce-core:7.9.0.RELEASE'
-  gatlingImplementation 'tools.jackson.core:jackson-databind:3.3.1'
+  gatlingImplementation 'tools.jackson.core:jackson-databind'
   // Qpid JMS: AMQP 1.0 transport for the SAS/emulator path.
   gatlingImplementation 'org.apache.qpid:qpid-jms-client:2.11.0'
   // Azure Service Bus JMS (Jakarta): CBS token auth for Entra-only namespaces.
