@@ -17,7 +17,7 @@ tasks.named('test') {
   // loggers, consume from one emulator queue and pause the database, which is only safe while each
   // has a process and a container set of its own. CI (GitHub sets CI=true) stays at one JVM, since
   // its runners are too small to be relied on for several container sets at once.
-  maxParallelForks = System.getenv('CI') ? 1 : Math.clamp(Runtime.runtime.availableProcessors().intdiv(2), 1, 4)
+  maxParallelForks = System.getenv('CI') ? 1 : Math.min(4, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
   // Each JVM runs many suites in turn, and the container-backed ones keep a great deal alive in
   // it at once: several Spring contexts, WireMock servers, Testcontainers clients, an embedded
   // broker and the Service Bus emulator's AMQP stack. Gradle's default 512m test heap is no longer
