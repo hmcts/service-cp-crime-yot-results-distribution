@@ -12,7 +12,13 @@ tasks.named('test') {
   }
   systemProperty 'API_SPEC_VERSION', project.version
   failFast = !Boolean.getBoolean("test.noFailFast")
-  // One forked JVM runs the whole suite, and the container-backed suites keep a great deal alive in
+  // On a developer's machine, test classes run side by side in separate JVMs, at half the
+  // processors and never more than four. JVMs rather than threads: the suites capture shared
+  // loggers, consume from one emulator queue and pause the database, which is only safe while each
+  // has a process and a container set of its own. CI (GitHub sets CI=true) stays at one JVM, since
+  // its runners are too small to be relied on for several container sets at once.
+  maxParallelForks = System.getenv('CI') ? 1 : Math.min(4, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
+  // Each JVM runs many suites in turn, and the container-backed ones keep a great deal alive in
   // it at once: several Spring contexts, WireMock servers, Testcontainers clients, an embedded
   // broker and the Service Bus emulator's AMQP stack. Gradle's default 512m test heap is no longer
   // enough for that - the run dies with an OutOfMemoryError while a late suite is refreshing its
